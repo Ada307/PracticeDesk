@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+data/
+*.db
+*.db-wal
+*.db-shm
+.env
+.DS_Store
+UBI_SDE_Dense_Demo_Fixtures_Candidate.zip
+UBI_SDE_Practice_Desk_Assignment.pdf

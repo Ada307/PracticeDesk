@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PracticeDesk — Document Intelligence for Accountants</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <span class="brand">PracticeDesk</span>
+      <span id="active-firm-badge" class="badge badge-navy hidden"></span>
+      <span id="active-ws-badge" class="badge badge-outline hidden"></span>
+    </div>
+    <div id="topbar-controls" class="topbar-right hidden">
+      <label class="inline-label" for="ws-select">Client Workspace:</label>
+      <select id="ws-select" class="select-sm"></select>
+      <button id="btn-manage" class="btn btn-secondary btn-sm" type="button">Manage Firm &amp; Access</button>
+      <span id="user-label" class="muted-sm"></span>
+      <button id="btn-logout" class="btn btn-secondary btn-sm" type="button">Sign Out</button>
+    </div>
+  </header>
+
+  <main id="auth-view" class="auth-container">
+    <section class="panel auth-panel">
+      <h1>Sign in to PracticeDesk</h1>
+      <p class="muted">Multi-tenant document extraction, verification, and evidence-backed search for accounting firms.</p>
+      <div class="tabs">
+        <button id="tab-login" class="tab active" type="button">Sign In</button>
+        <button id="tab-register" class="tab" type="button">Register</button>
+      </div>
+      <form id="login-form" class="form-stack">
+        <label>Email <input id="login-email" type="email" required placeholder="name@practice.example" /></label>
+        <label>Password <input id="login-password" type="password" required /></label>
+        <button class="btn btn-primary" type="submit">Sign In</button>
+      </form>
+      <form id="register-form" class="form-stack hidden">
+        <label>Full Name <input id="reg-name" type="text" required placeholder="Your Name" /></label>
+        <label>Email <input id="reg-email" type="email" required placeholder="name@practice.example" /></label>
+        <label>Password <input id="reg-password" type="password" minlength="6" required /></label>
+        <label>New Accounting Practice Name (optional) <input id="reg-practice" type="text" placeholder="Leave blank if joining later" /></label>
+        <button class="btn btn-primary" type="submit">Create Account</button>
+      </form>
+      <div id="auth-error" class="alert alert-error hidden"></div>
+    </section>
+  </main>
+
+  <main id="app-view" class="workspace-grid hidden">
+    <!-- Left Sidebar: Upload + Document Queue -->
+    <aside class="sidebar">
+      <section class="panel">
+        <div class="panel-header">
+          <h2>Upload Documents</h2>
+          <span class="muted-sm">PDF, PNG, JPEG</span>
+        </div>
+        <form id="upload-form" class="form-stack">
+          <input id="file-input" type="file" multiple accept=".pdf,.png,.jpg,.jpeg" required />
+          <label class="checkbox-row">
+            <input id="sim-error" type="checkbox" />
+            <span>Simulate transient error on first attempt</span>
+          </label>
+          <button id="btn-upload" class="btn btn-primary" type="submit">Upload Batch</button>
+        </form>
+        <div id="upload-status" class="alert hidden"></div>
+      </section>
+
+      <section class="panel doc-list-panel">
+        <div class="panel-header">
+          <h2>Workspace Documents</h2>
+          <button id="btn-refresh-docs" class="btn btn-secondary btn-sm" type="button">Refresh</button>
+        </div>
+        <div id="index-rev-bar" class="muted-sm"></div>
+        <div id="docs-list" class="doc-list"></div>
+      </section>
+    </aside>
+
+    <!-- Center: Extraction & Page Evidence Inspector -->
+    <section class="inspector-col">
+      <div class="panel inspector-panel">
+        <div class="panel-header">
+          <h2 id="inspector-title">Extraction &amp; Evidence Inspector</h2>
+          <div id="inspector-actions" class="row-gap hidden">
+            <a id="btn-export-json" class="btn btn-secondary btn-sm" target="_blank">Export JSON</a>
+            <a id="btn-download-orig" class="btn btn-secondary btn-sm" target="_blank">Original File</a>
+          </div>
+        </div>
+        <div id="inspector-empty" class="empty-state">Select a Ready document from the list or click a citation in chat to inspect extracted fields, tables, warnings, and source coordinates.</div>
+        <div id="inspector-body" class="hidden">
+          <div id="inspector-warnings" class="alert alert-warn hidden"></div>
+          <div id="structured-summary" class="structured-grid"></div>
+          <div id="line-items-wrap" class="table-wrap hidden">
+            <h3>Extracted Line Items</h3>
+            <table class="data-table">
+              <thead>
+                <tr><th>SKU</th><th>Description</th><th>Qty</th><th>Unit Price</th><th>Amount</th><th>Page</th></tr>
+              </thead>
+              <tbody id="line-items-body"></tbody>
+            </table>
+          </div>
+          <div class="page-viewer-header">
+            <h3>Page Evidence &amp; Transcription</h3>
+            <div class="row-gap">
+              <button id="btn-prev-page" class="btn btn-secondary btn-sm" type="button">Prev</button>
+              <span id="page-indicator" class="muted-sm">Page 1 of 1</span>
+              <button id="btn-next-page" class="btn btn-secondary btn-sm" type="button">Next</button>
+            </div>
+          </div>
+          <div class="page-split">
+            <div class="canvas-wrap">
+              <img id="page-image" alt="Rendered document page" />
+              <div id="bbox-overlay" class="bbox-overlay hidden"></div>
+            </div>
+            <div class="transcription-wrap">
+              <div id="page-meta" class="muted-sm"></div>
+              <pre id="page-transcription" class="transcription-box"></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right: Evidence-Backed Chat -->
+    <section class="chat-col">
+      <div class="panel chat-panel">
+        <div class="panel-header">
+          <h2>Document Q&amp;A</h2>
+          <button id="btn-clear-chat" class="btn btn-secondary btn-sm" type="button">Clear</button>
+        </div>
+        <div class="chat-filter-row">
+          <label class="inline-label" for="chat-doc-filter">Scope:</label>
+          <select id="chat-doc-filter" class="select-sm">
+            <option value="">All Ready documents in workspace</option>
+          </select>
+        </div>
+        <div id="chat-history" class="chat-history"></div>
+        <form id="chat-form" class="chat-input-row">
+          <input id="chat-input" type="text" placeholder="Ask an evidence-backed question..." required />
+          <button id="btn-ask" class="btn btn-primary" type="submit">Ask</button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <!-- Manage Firm & Workspace Modal -->
+  <div id="manage-modal" class="modal hidden">
+    <div class="modal-card panel">
+      <div class="panel-header">
+        <h2>Firm, Workspaces &amp; Access Management</h2>
+        <button id="btn-close-manage" class="btn btn-secondary btn-sm" type="button">Close</button>
+      </div>
+      <div class="manage-grid">
+        <div>
+          <h3>Create New Accounting Firm</h3>
+          <form id="create-firm-form" class="form-stack">
+            <input id="new-firm-name" type="text" placeholder="Practice name" required />
+            <button class="btn btn-primary btn-sm" type="submit">Create Firm</button>
+          </form>
+          <h3>Create Client Workspace</h3>
+          <form id="create-ws-form" class="form-stack">
+            <select id="manage-firm-select" class="select-sm"></select>
+            <input id="new-ws-name" type="text" placeholder="Client workspace name" required />
+            <button class="btn btn-primary btn-sm" type="submit">Create Workspace</button>
+          </form>
+        </div>
+        <div>
+          <h3>Add Firm Member</h3>
+          <form id="add-firm-member-form" class="form-stack">
+            <input id="fm-email" type="email" placeholder="User email" required />
+            <input id="fm-name" type="text" placeholder="Full name (if new user)" />
+            <input id="fm-pass" type="password" placeholder="Password (if new user)" />
+            <select id="fm-role" class="select-sm">
+              <option value="accountant">accountant</option>
+              <option value="client_user">client_user</option>
+              <option value="admin">admin</option>
+              <option value="owner">owner</option>
+            </select>
+            <button class="btn btn-primary btn-sm" type="submit">Add to Firm</button>
+          </form>
+          <h3>Assign to Active Workspace</h3>
+          <form id="add-ws-member-form" class="form-stack">
+            <input id="wm-email" type="email" placeholder="Existing firm member email" required />
+            <button class="btn btn-primary btn-sm" type="submit">Assign to Active Workspace</button>
+          </form>
+        </div>
+      </div>
+      <div id="manage-msg" class="alert hidden"></div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

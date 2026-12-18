@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: practicedesk
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: DATA_DIR
+        value: /app/data
+      - key: AUTO_SEED_DEMO
+        value: "true"
+      - key: ENABLE_DEMO_FAULT_INJECTION
+        value: "true"
+      - key: WORKER_THREADS
+        value: "2"
+      - key: SECRET_KEY
+        generateValue: true
